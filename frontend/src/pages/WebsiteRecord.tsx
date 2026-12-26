@@ -2,8 +2,15 @@ import { useEffect, useState } from "react";
 import { api, loadSession, message } from "../api";
 import { useGet } from "../hooks";
 import { Loading, Table } from "../ui";
+import { RiskReview } from "./RiskReview";
 
-type EvidenceFile = { id: number; kind: string; sha256: string; captured_at: string };
+type EvidenceFile = {
+  id: number;
+  kind: string;
+  suffix: string;
+  sha256: string;
+  captured_at: string;
+};
 type Visit = {
   id: number;
   state: string;
@@ -91,7 +98,10 @@ function Evidence({ item }: { item: EvidenceFile }) {
       const url = URL.createObjectURL(await fetchFile(item.id));
       const link = document.createElement("a");
       link.href = url;
-      link.download = `evidence-${item.id}.${item.kind === "screenshot" ? "png" : "txt"}`;
+      const image = item.kind === "screenshot" || item.kind === "qr";
+      // Officer files keep the type they were uploaded with.
+      const suffix = item.kind === "officer" ? item.suffix : image ? "png" : "txt";
+      link.download = `evidence-${item.id}.${suffix}`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
@@ -198,7 +208,7 @@ function VisitView({ visit: v }: { visit: Visit }) {
   );
 }
 
-export function WebsiteRecord({ id }: { id: string }) {
+export function WebsiteRecord({ id, social }: { id: string; social: boolean }) {
   const record = useGet<Record_>(`/indicators/${id}/record`, 4000);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -231,7 +241,13 @@ export function WebsiteRecord({ id }: { id: string }) {
         </p>
       )}
       <section className="card">
-        <h2>Website visit</h2>
+        <h2>{social ? "Profile visit" : "Website visit"}</h2>
+        {social && (
+          <p className="muted">
+            Social platforms often ask for a login. The app never logs in; add your own evidence
+            in the review if needed.
+          </p>
+        )}
         <div className="filters">
           <button className="primary" disabled={busy || pending} onClick={() => void run("visit")}>
             {d.visits.length ? "Visit again" : "Visit website"}
@@ -253,6 +269,9 @@ export function WebsiteRecord({ id }: { id: string }) {
         {visit ? <VisitView visit={visit} /> : <p className="muted">Not visited yet.</p>}
       </section>
 
+      {visit?.state === "done" && <RiskReview key={visit.id} websiteId={visit.id} />}
+
+      {!social && (
       <section className="card">
         <h2>Domain and hosting</h2>
         <button disabled={busy || !d.lookups_enabled} onClick={() => void run("lookup")}>
@@ -288,6 +307,7 @@ export function WebsiteRecord({ id }: { id: string }) {
           </>
         )}
       </section>
+      )}
 
       <section className="card">
         <h2>Blacklist: {d.blacklist.result}</h2>

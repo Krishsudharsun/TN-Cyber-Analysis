@@ -9,8 +9,10 @@ from .. import config
 from ..models import Evidence
 
 
-def save(db: Session, website_id: int, kind: str, data: bytes, source: str) -> Evidence:
-    suffix = {"screenshot": "png", "html": "html.txt", "text": "txt"}[kind]
+def save(
+    db: Session, website_id: int, kind: str, data: bytes, source: str, suffix: str = ""
+) -> Evidence:
+    suffix = suffix or {"screenshot": "png", "qr": "png", "html": "html.txt", "text": "txt"}[kind]
     relative = Path(str(website_id)) / f"{uuid.uuid4().hex}.{suffix}"
     path = config.EVIDENCE_DIR / relative
     path.parent.mkdir(parents=True, exist_ok=True)

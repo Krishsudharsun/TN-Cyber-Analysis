@@ -38,7 +38,13 @@ _DOM_SCRIPT = """() => {
     const key = m.getAttribute('name') || m.getAttribute('property');
     if (key) meta[key] = (m.getAttribute('content') || '').slice(0, 500);
   }
-  return {forms, meta, language: document.documentElement.lang || '',
+  const links = [];
+  for (const el of Array.from(document.querySelectorAll(
+      'a[href],script[src],iframe[src],form[action]')).slice(0, 400)) {
+    const raw = el.getAttribute('href') || el.getAttribute('src') || el.getAttribute('action');
+    try { links.push(new URL(raw, document.baseURI).href.slice(0, 500)); } catch { /* skip */ }
+  }
+  return {forms, meta, links, language: document.documentElement.lang || '',
           text: document.body ? document.body.innerText : '',
           height: document.documentElement.scrollHeight};
 }"""
@@ -168,7 +174,7 @@ def visit(url: str) -> Visit:
                 result.title = page.title()[:500]
                 result.text = dom["text"][:MAX_TEXT]
                 result.html = page.content()[:MAX_HTML]
-                result.meta = {**dom["meta"], "language": dom["language"]}
+                result.meta = {**dom["meta"], "language": dom["language"], "links": dom["links"]}
                 result.forms = dom["forms"]
                 height = min(max(dom["height"], 800), MAX_HEIGHT)
                 result.screenshot = page.screenshot(

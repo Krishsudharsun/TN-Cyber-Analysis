@@ -197,6 +197,34 @@ def complaint_detail(
     }
 
 
+@router.get("/complaints/{pk}/similar")
+def similar_complaints(
+    pk: int, _: User = Depends(current_user), db: Session = Depends(get_db)
+) -> list[dict]:
+    """Ask the AI which recent complaints read like this one."""
+    complaint = db.get(Complaint, pk)
+    if complaint is None:
+        raise HTTPException(404, "Complaint not found")
+    others = db.scalars(
+        select(Complaint).where(Complaint.id != pk).order_by(Complaint.id.desc()).limit(200)
+    ).all()
+    if not others or not config.AI_ENABLED:
+        return []
+    by_id = {str(c.id): c for c in others}
+    candidates = [contract.Candidate(id=key, text=c.additional_info[:2000])
+                  for key, c in by_id.items()]
+    try:
+        response = ai_client.similar(complaint.additional_info[:4000], candidates)
+    except (ai_client.AIUnavailable, ai_client.AIInvalid) as error:
+        raise HTTPException(503, "The AI service could not compare the complaints") from error
+    best = sorted(response.matches, key=lambda m: m.similarity, reverse=True)
+    return [
+        {"id": by_id[m.id].id, "complaint_id": by_id[m.id].complaint_id,
+         "similarity": m.similarity, "additional_info": by_id[m.id].additional_info[:200]}
+        for m in best if m.id in by_id and m.similarity >= 0.2
+    ][:5]
+
+
 class NewEntry(BaseModel):
     list_name: Literal["blacklist", "whitelist", "monitoring", "actioned"]
     type: contract.IndicatorType

@@ -10,6 +10,11 @@ const TONE: Record<string, string> = {
   pending: "info",
   unavailable: "warn",
   needs_review: "danger",
+  Pending: "info",
+  Verified: "ok",
+  Rejected: "danger",
+  "Requires Further Examination": "warn",
+  "Benign/False Positive": "ok",
 };
 
 export const Badge = ({ text }: { text: string }) => (

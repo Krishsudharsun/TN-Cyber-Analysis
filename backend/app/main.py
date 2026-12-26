@@ -12,7 +12,7 @@ from sqlalchemy import select
 from . import config
 from .db import Base, SessionLocal, add_missing_columns, engine
 from .models import User
-from .routers import auth, records, uploads, websites
+from .routers import auth, notices, records, review, uploads, websites
 from .security import hash_password
 from .services import ai_worker, visit_worker
 
@@ -47,6 +47,8 @@ app.include_router(auth.router)
 app.include_router(uploads.router)
 app.include_router(records.router)
 app.include_router(websites.router)
+app.include_router(review.router)
+app.include_router(notices.router)
 
 
 @app.get("/{path:path}", include_in_schema=False)

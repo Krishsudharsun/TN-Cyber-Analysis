@@ -9,6 +9,8 @@ export const TYPES = [
   "url", "domain", "email", "phone", "upi", "instagram", "facebook", "telegram",
   "whatsapp", "social_other", "bank_account", "ifsc", "crypto_wallet", "other",
 ];
+const SOCIAL = ["instagram", "facebook", "telegram", "whatsapp", "social_other"];
+const VISITABLE = ["domain", "url", ...SOCIAL];
 const STATUSES = [
   "New",
   "Previously Reported",
@@ -163,7 +165,9 @@ export function Indicator() {
           </tr>
         ))}
       </Table>
-      {(d.type === "domain" || d.type === "url") && <WebsiteRecord key={id} id={id!} />}
+      {VISITABLE.includes(d.type) && (
+        <WebsiteRecord key={id} id={id!} social={SOCIAL.includes(d.type)} />
+      )}
     </>
   );
 }

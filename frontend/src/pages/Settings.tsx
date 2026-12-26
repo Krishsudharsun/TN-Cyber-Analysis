@@ -3,6 +3,8 @@ import { api, message, type User } from "../api";
 import { useGet } from "../hooks";
 import { label, Table } from "../ui";
 import { TYPES } from "./Indicators";
+import { RulesEditor } from "./RulesEditor";
+import { TemplateEditor } from "./TemplateEditor";
 
 type Entry = {
   id: number;
@@ -143,6 +145,16 @@ export function Settings() {
             </tr>
           ))}
         </Table>
+      </section>
+
+      <section className="card">
+        <h2>Scoring rules and categories</h2>
+        <RulesEditor onSaved={log.reload} />
+      </section>
+
+      <section className="card">
+        <h2>Notice template</h2>
+        <TemplateEditor onSaved={log.reload} />
       </section>
 
       <section className="card">

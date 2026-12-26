@@ -1,5 +1,14 @@
 # Cyber Patrolling - Team B (SRS 1.0)
 
+## Quick start on Windows
+
+From the project folder (needs Python 3.11+ and Node 22+):
+
+    powershell -ExecutionPolicy Bypass -File .\start.ps1 -Mock
+
+It creates `.venv`, installs what is missing, builds the screens and starts the app. Drop `-Mock`
+when your own AI service is running.
+
 ## Run
 
 Needs Python 3.11+ and Node 22+. Run from this folder.
@@ -35,6 +44,34 @@ For UI development: `npm run dev` in `frontend/` (proxies /api to port 8080).
 | CP_BROWSER_SANDBOX | 1 | set 0 only if Chromium cannot start (root in a container) |
 | CP_ALLOW_HOSTS | empty | `host:port` of your own private test pages |
 
+## Updating an existing copy
+
+Stop the app, keep `backend/data` and `.venv`, copy the new files over the old ones, then:
+
+    python -m pip install -r backend/requirements.txt     # inside the .venv
+    cd frontend && npm ci && npm run build
+
+The database gains new columns on the next start. Press "Run analysis again" on websites visited
+before this version.
+
+## Connecting the real AI agent
+
+Run it on this machine, then set `CP_AI_URL` if it is not on port 8000, and check it first:
+
+    python mock_ai/check_contract.py http://127.0.0.1:8000
+
+The app uses `/health`, `/extract`, `/classify`, `/ocr` and `/similar`. NFR-01 requires AI
+processing to stay local, so the agent must not send complaint text to a cloud model.
+
+PDF notices use built-in fonts and show Tamil and other non-Latin scripts as `?`. The DOCX keeps
+them.
+
+## Scoring
+
+`percentage = 100 x weights of flags found / weights of flags that could be checked`. Flags marked
+"proposed" are placeholders, not from the hackathon document. Every enabled flag that is checked
+and not found lowers the percentage, so enable only flags the team has agreed.
+
 ## Demo of a website visit
 
     python samples/demo_site.py                      # a local fake scam page
@@ -62,8 +99,12 @@ Domain lookups are off by default. An administrator turns them on in Settings.
 | FR-17, FR-18 registration, DNS, hosting, SSL | Built; not yet run against the live internet. No historical DNS source. RDAP only, no WHOIS fallback |
 | FR-19 blacklists | Done for imported or hand-entered lists. No external feed until one is authorised |
 | FR-20 related domains | Done |
-| FR-21 to FR-28 payments, scoring, review | Phase 4, not started |
-| FR-29, FR-31 notices, export | Phase 5, not started |
+| FR-21, FR-22 payment modes, QR, payment flags | Done with rules. Section (g)'s 16 flags are not yet entered |
+| FR-23 to FR-25 scoring and indicators | Done; weights, levels and gateways set in Settings |
+| FR-26, FR-27 AI classification and officer review | Done against the mock AI |
+| FR-28 verification before notices | Done |
+| FR-29 DOCX and PDF draft notices | Done with placeholder wording; enter the approved template in Settings |
+| FR-31 CSV and XLSX export | Done |
 | FR-30 monitoring | Phase 6, not started |
 
 Look-alike checks compare domains seen in complaints or on a list. Add genuine brand domains to the

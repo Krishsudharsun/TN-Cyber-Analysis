@@ -129,6 +129,9 @@ class Website(Base):
     ai_model: Mapped[str] = mapped_column(String(128), default="")
     accessed_at: Mapped[str] = mapped_column(String(32), default=now)
     state: Mapped[str] = mapped_column(String(16), default="queued")  # queued | running | done
+    ai_status: Mapped[str] = mapped_column(String(16), default="")
+    ai_flags: Mapped[list] = mapped_column(JSON, default=list)
+    ocr_text: Mapped[str] = mapped_column(Text, default="")
     requested_by: Mapped[str] = mapped_column(String(64), default="")
     title: Mapped[str] = mapped_column(Text, default="")
     page_text: Mapped[str] = mapped_column(Text, default="")
@@ -170,6 +173,8 @@ class Payment(Base):
     identifier: Mapped[str] = mapped_column(String(255), default="")
     anonymous: Mapped[bool | None] = mapped_column(Boolean)
     suspicious: Mapped[bool | None] = mapped_column(Boolean)
+    detail: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(8), default="text")  # text | link | qr
 
 
 class Evidence(Base):
@@ -201,6 +206,7 @@ class RiskResult(Base):
     level: Mapped[str] = mapped_column(String(16), default="Unknown")
     rule_version: Mapped[int] = mapped_column(Integer)
     calculated_at: Mapped[str] = mapped_column(String(32), default=now)
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
 class Review(Base):
@@ -215,6 +221,18 @@ class Review(Base):
     recommended_action: Mapped[str] = mapped_column(String(16), default="Verify")
     officer: Mapped[str] = mapped_column(String(64))
     time: Mapped[str] = mapped_column(String(32), default=now)
+
+
+class Notice(Base):
+    __tablename__ = "notices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    website_id: Mapped[int] = mapped_column(ForeignKey("websites.id"), index=True)
+    review_id: Mapped[int] = mapped_column(ForeignKey("reviews.id"))
+    subject: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[str] = mapped_column(String(32), default=now)
+    updated_at: Mapped[str] = mapped_column(String(32), default=now)
 
 
 class Alert(Base):

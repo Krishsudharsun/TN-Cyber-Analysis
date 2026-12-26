@@ -8,11 +8,33 @@ from ..models import DomainIntel, Indicator, IndicatorLink, ListEntry, Website
 from . import normalise
 
 PAYMENT_TYPES = {"upi", "bank_account", "crypto_wallet"}
+SOCIAL_TYPES = {"instagram", "facebook", "telegram", "whatsapp", "social_other"}
+VISITABLE = {"domain", "url"} | SOCIAL_TYPES
+
+
+def visit_url(indicator: Indicator) -> str:
+    """The public page for a website, URL or social handle."""
+    value = indicator.value
+    if indicator.type == "url":
+        return value
+    if indicator.type == "domain":
+        return f"http://{value}"
+    # Invite links and other social links are stored as "host/path".
+    if "/" in value:
+        return f"https://{value}"
+    if indicator.type == "whatsapp":
+        return f"https://wa.me/{value.lstrip('+')}"
+    if value.startswith("id:"):
+        return f"https://facebook.com/profile.php?id={value[3:]}"
+    host = {"instagram": "instagram.com", "facebook": "facebook.com", "telegram": "t.me"}
+    return f"https://{host.get(indicator.type, '')}/{value}"
 
 
 def host_of(indicator: Indicator) -> str:
     if indicator.type == "url":
         return urlsplit(indicator.value).hostname or ""
+    if indicator.type in SOCIAL_TYPES:
+        return ""  # a handle on a shared platform has no domain of its own
     return indicator.value
 
 
@@ -99,6 +121,8 @@ def related(db: Session, indicator: Indicator) -> list[dict]:
                 add(host, "Same payment ID", value)
 
     own_host = host_of(indicator)
+    if not own_host:
+        return []
     own = facts.get(own_host, set())
     found = []
     for host, shared_facts in sorted(facts.items()):

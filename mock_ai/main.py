@@ -42,14 +42,18 @@ def extract(request: contract.ExtractRequest) -> contract.ExtractResponse:
 
 
 @app.post("/classify")
-def classify(_: contract.ClassifyRequest) -> contract.ClassifyResponse:
+def classify(request: contract.ClassifyRequest) -> contract.ClassifyResponse:
+    # A crude stand-in: it only looks for one phrase.
+    match = re.search(r"double your money[^.\n]*", request.page_text, re.I)
+    if not match:
+        return contract.ClassifyResponse(
+            website_type="Other", fraud_type="Other", confidence=0.3, red_flags=[],
+            reasons=["The mock service found nothing it recognises"], model=MODEL)
     return contract.ClassifyResponse(
         website_type="Fake investment/trading website",
         fraud_type="Investment fraud",
         confidence=0.82,
-        red_flags=[
-            contract.RedFlag(code="UNREALISTIC_RETURN", evidence="Double your money in 7 days")
-        ],
+        red_flags=[contract.RedFlag(code="UNREALISTIC_RETURN", evidence=match.group())],
         reasons=["Promises unrealistic returns"],
         model=MODEL,
     )
@@ -57,7 +61,8 @@ def classify(_: contract.ClassifyRequest) -> contract.ClassifyResponse:
 
 @app.post("/ocr")
 def ocr(_: contract.OcrRequest) -> contract.OcrResponse:
-    return contract.OcrResponse(text="Sample text read from the screenshot", model=MODEL)
+    # The mock cannot read images; returning invented text would pollute the findings.
+    return contract.OcrResponse(text="", model=MODEL)
 
 
 @app.post("/similar")

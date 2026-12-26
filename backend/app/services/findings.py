@@ -19,6 +19,16 @@ CLAIMS = (
 )
 
 
+def _quote(text: str, start: int, end: int) -> str:
+    """The match with some context, cut between words rather than inside them."""
+    left, right = max(0, start - 30), min(len(text), end + 30)
+    while left and not text[left - 1].isspace():
+        left -= 1
+    while right < len(text) and not text[right].isspace():
+        right += 1
+    return " ".join(text[left:right].split())
+
+
 def analyse(forms: list[dict], text: str) -> dict:
     kinds: set[str] = set()
     sensitive: set[str] = set()
@@ -40,7 +50,7 @@ def analyse(forms: list[dict], text: str) -> dict:
             spans[-1] = (spans[-1][0], max(spans[-1][1], end))
         else:
             spans.append((start, end))
-    claims = [" ".join(text[max(0, a - 30) : b + 30].split()) for a, b in spans]
+    claims = [_quote(text, a, b) for a, b in spans]
     contacts = [
         {"type": f.type, "value": f.value} for f in extract(text) if f.type in _CONTACT_TYPES
     ]

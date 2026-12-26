@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, message, type IndicatorRow } from "../api";
 import { useGet } from "../hooks";
 import { Badge, label, Loading, Table } from "../ui";
+import { QueueTable, type QueueRow } from "./ReviewQueue";
 
 type Summary = {
   complaints: number;
@@ -18,6 +19,8 @@ export function Dashboard() {
   const summary = useGet<Summary>("/dashboard", 5000);
   const ai = useGet<AIStatus>("/ai/status", 15000);
   const [note, setNote] = useState("");
+  const queue = useGet<QueueRow[]>("/reviews/queue", 5000);
+  const high = queue.data?.filter((r) => r.level === "High" || r.level === "Critical") ?? [];
 
   if (!summary.data) return <Loading error={summary.error} />;
   const d = summary.data;
@@ -42,6 +45,8 @@ export function Dashboard() {
           ["Unique indicators", d.indicators],
           ["Previously reported", d.by_status["Previously Reported"]],
           ["Blacklisted", d.by_status.Blacklisted],
+          ["High-risk websites", high.length],
+          ["Pending reviews", queue.data?.filter((r) => r.verification === "Pending").length ?? 0],
         ].map(([name, value]) => (
           <div className="card stat" key={name}>
             <span>{name}</span>
@@ -49,6 +54,13 @@ export function Dashboard() {
           </div>
         ))}
       </div>
+
+      {high.length > 0 && (
+        <section className="card">
+          <h2>High-risk websites</h2>
+          <QueueTable rows={high.slice(0, 10)} />
+        </section>
+      )}
 
       <section className="card">
         <h2>AI service</h2>

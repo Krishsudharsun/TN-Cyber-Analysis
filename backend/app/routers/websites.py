@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import AppSetting, DomainIntel, Evidence, Indicator, ListEntry, User, Website
 from ..security import audit, current_user, require_admin
-from ..services import blacklist, correlate, evidence, intel, normalise, visit_worker
+from ..services import blacklist, correlate, evidence, intel, normalise, scoring, visit_worker
 
 router = APIRouter(prefix="/api", tags=["websites"])
 LOOKUPS = "lookups_enabled"
@@ -25,13 +25,13 @@ def lookups_enabled(db: Session) -> bool:
 
 def _site(db: Session, indicator_id: int) -> Indicator:
     indicator = db.get(Indicator, indicator_id)
-    if indicator is None or indicator.type not in ("domain", "url"):
+    if indicator is None or indicator.type not in blacklist.VISITABLE:
         raise HTTPException(404, "No website record for this indicator")
     return indicator
 
 
 def _queue(db: Session, indicator: Indicator, user: str) -> int:
-    url = indicator.value if indicator.type == "url" else f"http://{indicator.value}"
+    url = blacklist.visit_url(indicator)
     record = Website(indicator_id=indicator.id, url=url, requested_by=user)
     db.add(record)
     db.flush()
@@ -88,6 +88,7 @@ def record(
     ):
         files.setdefault(item.website_id, []).append(
             {"id": item.id, "kind": item.kind, "sha256": item.sha256,
+             "suffix": item.file_path.rsplit(".", 1)[-1],
              "captured_at": item.captured_at}
         )
     latest = db.scalar(
@@ -127,10 +128,17 @@ def lookup(
     if not lookups_enabled(db):
         raise HTTPException(409, "Internet lookups are turned off. An administrator can allow them.")
     host = blacklist.host_of(indicator)
+    if not host:
+        raise HTTPException(409, "A social profile has no domain to look up")
     audit(db, user.username, "domain_lookup", host)
     db.commit()
     data = intel.lookup(host)
     db.add(DomainIntel(indicator_id=indicator_id, **data))
+    db.flush()
+    # New facts such as domain age change the score.
+    for site in scoring.latest_sites(db):
+        if site.indicator_id == indicator_id:
+            scoring.score(db, site)
     db.commit()
     return data
 
@@ -151,7 +159,12 @@ def evidence_file(
     if not path.is_file():
         raise HTTPException(410, "The evidence file is missing")
     # Saved HTML is sent as plain text so a suspect page can never run in this app.
-    media = "image/png" if item.kind == "screenshot" else "text/plain; charset=utf-8"
+    if item.kind in ("screenshot", "qr"):
+        media = "image/png"
+    elif item.kind == "officer":
+        media = "application/octet-stream"
+    else:
+        media = "text/plain; charset=utf-8"
     return FileResponse(
         path,
         media_type=media,

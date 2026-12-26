@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { Paged } from "../api";
+import { api, message, type Paged } from "../api";
 import { useGet } from "../hooks";
 import { Badge, label, Loading, Pager, Table } from "../ui";
+import { ExportButtons } from "./Export";
 
 type Row = {
   id: number;
@@ -38,6 +39,7 @@ export function Complaints() {
   return (
     <>
       <h1>Complaints</h1>
+      <ExportButtons />
       <input
         type="search"
         placeholder="Search ID or text"
@@ -74,6 +76,44 @@ export function Complaints() {
   );
 }
 
+type Similar = { id: number; complaint_id: string; similarity: number; additional_info: string };
+
+function SimilarComplaints({ id }: { id: string }) {
+  const [found, setFound] = useState<Similar[]>();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function find() {
+    setBusy(true);
+    setNote("");
+    try {
+      setFound(await api<Similar[]>(`/complaints/${id}/similar`));
+    } catch (e) {
+      setNote(message(e));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <section className="card">
+      <h2>Similar complaints</h2>
+      <button disabled={busy} onClick={() => void find()}>
+        {busy ? "Comparing…" : "Find similar (AI)"}
+      </button>
+      {note && <p className="error">{note}</p>}
+      {found?.length === 0 && <p className="muted">None found.</p>}
+      <ul>
+        {found?.map((s) => (
+          <li key={s.id}>
+            <Link to={`/complaints/${s.id}`}>{s.complaint_id}</Link> (
+            {Math.round(s.similarity * 100)}%): {s.additional_info}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Complaint() {
   const { id } = useParams();
   const { data: c, error } = useGet<Detail>(`/complaints/${id}`, 5000);
@@ -106,6 +146,7 @@ export function Complaint() {
           </tr>
         ))}
       </Table>
+      <SimilarComplaints key={id} id={id!} />
     </>
   );
 }
