@@ -1,0 +1,8 @@
+Complaint ID,Date,Crime Additional Information,Suspect Mobile,Suspect ID
+DEMO-1001,2026-12-20,"I was told to double my money on hxxps://quick-profit-demo[.]xyz/register and paid to payee.demo@ybl",9000000001,
+DEMO-1002,2026-12-21,"Website www.QUICK-PROFIT-DEMO.xyz took my deposit. They added me on telegram user demo_trader99",,
+DEMO-1003,2026-12-21,"Fake shop instagram id @demo_deals_store asked payment to A/c no: 000011112222 IFSC DEMO0000001",+91 90000 00002,
+DEMO-1004,2026-12-22,"Login page quick-pr0fit-demo.xyz asked my OTP. Mail came from support@example.org",9000000001,payee.demo@ybl
+DEMO-1005,2026-12-23,"Chat on https://wa.me/919000000003 and https://t.me/demo_signals about example-invest-demo.top",,
+DEMO-1001,2026-12-23,"Duplicate row for testing",,
+,2026-12-23,"Row without complaint ID",,
