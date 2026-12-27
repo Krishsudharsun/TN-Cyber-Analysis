@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, message, type IndicatorRow } from "../api";
 import { useGet } from "../hooks";
 import { Badge, label, Loading, Table } from "../ui";
+import type { Overview } from "./Monitoring";
 import { QueueTable, type QueueRow } from "./ReviewQueue";
 
 type Summary = {
@@ -20,6 +21,7 @@ export function Dashboard() {
   const ai = useGet<AIStatus>("/ai/status", 15000);
   const [note, setNote] = useState("");
   const queue = useGet<QueueRow[]>("/reviews/queue", 5000);
+  const monitoring = useGet<Overview>("/monitoring", 15000);
   const high = queue.data?.filter((r) => r.level === "High" || r.level === "Critical") ?? [];
 
   if (!summary.data) return <Loading error={summary.error} />;
@@ -54,6 +56,15 @@ export function Dashboard() {
           </div>
         ))}
       </div>
+
+      {!!monitoring.data?.open_alerts && (
+        <section className="card">
+          <h2>Alerts</h2>
+          <Link to="/monitoring">
+            {monitoring.data.open_alerts} changes on monitored sites need a look
+          </Link>
+        </section>
+      )}
 
       {high.length > 0 && (
         <section className="card">

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from ..db import SessionLocal
 from ..models import Website, now
 from ..security import audit
-from . import assess, browser, evidence, findings
+from . import assess, browser, evidence, findings, monitor
 from .worker import Worker
 
 
@@ -46,7 +46,10 @@ def process(website_id: int) -> None:
             audit(db, user, "blocked_request", f"{url} tried to reach {hosts}"[:1000])
         db.commit()
 
-    assess.assess(website_id)
+    try:
+        assess.assess(website_id)
+    finally:
+        monitor.after_visit(website_id)
 
 
 _worker = Worker("visit-worker", process)

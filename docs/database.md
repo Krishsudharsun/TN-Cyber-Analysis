@@ -14,7 +14,7 @@ columns are added to an existing database. Renaming or retyping a column is not 
 | blacklist_hits | reserved; the blacklist result is currently worked out when viewed | - |
 | payments, risk_results, reviews | payment modes, score history, officer decisions (append only) | 4 |
 | notices | editable draft notices linked to the verifying review | 5 |
-| alerts | monitoring changes | 6 |
+| monitor_state, alerts | last known facts and changes on watched sites | 6 |
 
 Indicator status priority: Whitelisted/Benign, Blacklisted, Previously Actioned, Under Monitoring,
 Previously Reported (in 2 or more complaints), New.

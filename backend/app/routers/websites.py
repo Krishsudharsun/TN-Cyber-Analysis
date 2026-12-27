@@ -4,14 +4,14 @@ import io
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import AppSetting, DomainIntel, Evidence, Indicator, ListEntry, User, Website
 from ..security import audit, current_user, require_admin
-from ..services import blacklist, correlate, evidence, intel, normalise, scoring, visit_worker
+from ..services import blacklist, correlate, evidence, intel, monitor, normalise, scoring, visit_worker
 
 router = APIRouter(prefix="/api", tags=["websites"])
 LOOKUPS = "lookups_enabled"
@@ -98,6 +98,7 @@ def record(
     )
     return {
         "lookups_enabled": lookups_enabled(db),
+        "watched": monitor.is_watched(db, indicator),
         "visits": [
             {
                 "id": v.id, "state": v.state, "url": v.url, "final_url": v.final_url,
@@ -105,7 +106,7 @@ def record(
                 "failure_reason": v.failure_reason or "", "title": v.title or "",
                 "text": (v.page_text or "")[:3000], "findings": v.findings or {},
                 "blocked": v.blocked or [], "accessed_at": v.accessed_at,
-                "evidence": files.get(v.id, []),
+                "evidence": files.get(v.id, []), "keeps_review": bool(v.keeps_review),
             }
             for v in visits
         ],
@@ -182,11 +183,12 @@ def evidence_verify(
 
 class Settings(BaseModel):
     lookups_enabled: bool
+    monitor_hours: int | None = Field(default=None, ge=1, le=720)
 
 
 @router.get("/settings")
 def get_settings(_: User = Depends(current_user), db: Session = Depends(get_db)) -> Settings:
-    return Settings(lookups_enabled=lookups_enabled(db))
+    return Settings(lookups_enabled=lookups_enabled(db), monitor_hours=monitor.interval_hours(db))
 
 
 @router.put("/settings")
@@ -196,8 +198,13 @@ def put_settings(
     old = str(lookups_enabled(db))
     db.merge(AppSetting(key=LOOKUPS, value="1" if body.lookups_enabled else "0"))
     audit(db, admin.username, "settings_change", "Internet lookups", old, str(body.lookups_enabled))
+    if body.monitor_hours:
+        previous = str(monitor.interval_hours(db))
+        db.merge(AppSetting(key=monitor.HOURS, value=str(body.monitor_hours)))
+        audit(db, admin.username, "settings_change", "Monitoring interval (hours)",
+              previous, str(body.monitor_hours))
     db.commit()
-    return body
+    return get_settings(admin, db)
 
 
 @router.post("/lists/import")

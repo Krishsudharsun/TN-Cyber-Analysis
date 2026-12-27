@@ -12,9 +12,9 @@ from sqlalchemy import select
 from . import config
 from .db import Base, SessionLocal, add_missing_columns, engine
 from .models import User
-from .routers import auth, notices, records, review, uploads, websites
+from .routers import auth, monitoring, notices, records, review, uploads, websites
 from .security import hash_password
-from .services import ai_worker, visit_worker
+from .services import ai_worker, scheduler, visit_worker
 
 log = logging.getLogger("uvicorn.error")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -39,7 +39,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if config.AI_ENABLED:
         ai_worker.enqueue_status("pending")  # resume after a restart
     visit_worker.resume()
+    stop = scheduler.start() if config.SCHEDULER_ENABLED else None
     yield
+    if stop:
+        stop.set()
 
 
 app = FastAPI(title="Cyber Patrolling (Team B)", lifespan=lifespan)
@@ -49,6 +52,7 @@ app.include_router(records.router)
 app.include_router(websites.router)
 app.include_router(review.router)
 app.include_router(notices.router)
+app.include_router(monitoring.router)
 
 
 @app.get("/{path:path}", include_in_schema=False)

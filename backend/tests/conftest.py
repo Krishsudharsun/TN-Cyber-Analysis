@@ -4,6 +4,7 @@ import tempfile
 os.environ["CP_DATA_DIR"] = tempfile.mkdtemp()
 os.environ["CP_ADMIN_PASSWORD"] = "test-password-1"
 os.environ["CP_AI_URL"] = "http://127.0.0.1:1"  # nothing listens here
+os.environ["CP_SCHEDULER"] = "0"  # tests run the checks themselves
 os.environ.pop("CP_DATABASE_URL", None)
 
 import pytest

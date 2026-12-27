@@ -42,6 +42,7 @@ For UI development: `npm run dev` in `frontend/` (proxies /api to port 8080).
 | CP_DATABASE_URL | SQLite in data dir | database |
 | CP_VISIT_TIMEOUT | 30 | seconds to wait for a page |
 | CP_BROWSER_SANDBOX | 1 | set 0 only if Chromium cannot start (root in a container) |
+| CP_SCHEDULER | 1 | 0 stops the scheduled rechecks |
 | CP_ALLOW_HOSTS | empty | `host:port` of your own private test pages |
 
 ## Updating an existing copy
@@ -80,6 +81,16 @@ and not found lowers the percentage, so enable only flags the team has agreed.
 
 Domain lookups are off by default. An administrator turns them on in Settings.
 
+## Monitoring
+
+Press "Monitor this" on a website or profile. It is rechecked every 24 hours (change this in
+Settings) and on "Check now". A change raises an alert with old and new values. A changed page needs
+a new officer review; an unchanged or unreachable one keeps the earlier review. IP, DNS, registrar
+and SSL changes are compared only when domain lookups are allowed. Pages that change their wording
+on every load will raise "Content" alerts.
+
+See `docs/DEMO.md` for a demo script and `docs/TESTING.md` for test coverage.
+
 ## Checks
 
     cd backend && python -m pytest -q
@@ -105,7 +116,7 @@ Domain lookups are off by default. An administrator turns them on in Settings.
 | FR-28 verification before notices | Done |
 | FR-29 DOCX and PDF draft notices | Done with placeholder wording; enter the approved template in Settings |
 | FR-31 CSV and XLSX export | Done |
-| FR-30 monitoring | Phase 6, not started |
+| FR-30 monitoring | Done; runs only while the app is running |
 
 Look-alike checks compare domains seen in complaints or on a list. Add genuine brand domains to the
 whitelist so copies of them are flagged.

@@ -81,9 +81,10 @@ def put_template(
 
 
 def _verified_review(db: Session, site: Website) -> Review:
-    """FR-28: only the newest visit, and only while an officer has verified it."""
+    """FR-28: only the current visit, and only while an officer has verified it."""
     newer = db.scalar(select(Website.id).where(
-        Website.indicator_id == site.indicator_id, Website.id > site.id))
+        Website.indicator_id == site.indicator_id, Website.id > site.id,
+        Website.keeps_review.isnot(True)))
     if newer:
         raise HTTPException(409, "The website was visited again. Review the new visit first.")
     review = scoring.latest_review(db, site.id)
@@ -220,7 +221,8 @@ def safe_cell(value: object) -> str:
 def _record(db: Session, indicator: Indicator) -> dict:
     """Everything known about one website or profile, without the complaint ID."""
     site = db.scalar(select(Website).where(
-        Website.indicator_id == indicator.id, Website.state == "done")
+        Website.indicator_id == indicator.id, Website.state == "done",
+        Website.keeps_review.isnot(True))
         .order_by(Website.id.desc()))
     listed = blacklist.check(db, indicator)
     intel = db.scalar(select(DomainIntel).where(DomainIntel.indicator_id == indicator.id)

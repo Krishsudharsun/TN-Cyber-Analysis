@@ -132,6 +132,8 @@ class Website(Base):
     ai_status: Mapped[str] = mapped_column(String(16), default="")
     ai_flags: Mapped[list] = mapped_column(JSON, default=list)
     ocr_text: Mapped[str] = mapped_column(Text, default="")
+    # True for a monitoring recheck with nothing new to review: the earlier review still stands.
+    keeps_review: Mapped[bool] = mapped_column(Boolean, default=False)
     requested_by: Mapped[str] = mapped_column(String(64), default="")
     title: Mapped[str] = mapped_column(Text, default="")
     page_text: Mapped[str] = mapped_column(Text, default="")
@@ -243,3 +245,13 @@ class Alert(Base):
     old_value: Mapped[str] = mapped_column(Text, default="")
     new_value: Mapped[str] = mapped_column(Text, default="")
     time: Mapped[str] = mapped_column(String(32), default=now)
+    acknowledged_by: Mapped[str] = mapped_column(String(64), default="")
+
+
+class MonitorState(Base):
+    """What was last known about a watched site."""
+
+    __tablename__ = "monitor_state"
+    indicator_id: Mapped[int] = mapped_column(ForeignKey("indicators.id"), primary_key=True)
+    snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
+    checked_at: Mapped[str] = mapped_column(String(32), default="")

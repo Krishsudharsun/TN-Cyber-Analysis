@@ -6,6 +6,7 @@ import { Complaint, Complaints } from "./pages/Complaints";
 import { Dashboard } from "./pages/Dashboard";
 import { Indicator, Indicators } from "./pages/Indicators";
 import { Login } from "./pages/Login";
+import { Monitoring } from "./pages/Monitoring";
 import { NoticeEditor, Notices } from "./pages/Notices";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { Settings } from "./pages/Settings";
@@ -35,6 +36,7 @@ function App() {
           <NavLink to="/indicators">Indicators</NavLink>
           <NavLink to="/review">Review</NavLink>
           <NavLink to="/notices">Notices</NavLink>
+          <NavLink to="/monitoring">Monitoring</NavLink>
           {admin && <NavLink to="/settings">Settings</NavLink>}
         </nav>
         <span className="who">
@@ -59,6 +61,7 @@ function App() {
           <Route path="/indicators/:id" element={<Indicator />} />
           <Route path="/review" element={<ReviewQueue />} />
           <Route path="/notices" element={<Notices />} />
+          <Route path="/monitoring" element={<Monitoring />} />
           <Route path="/notices/:id" element={<NoticeEditor />} />
           {admin && <Route path="/settings" element={<Settings />} />}
           <Route path="*" element={<p>Page not found.</p>} />

@@ -20,7 +20,7 @@ export function Settings() {
   const lists = useGet<Entry[]>("/lists");
   const users = useGet<User[]>("/users");
   const log = useGet<Audit[]>("/audit");
-  const settings = useGet<{ lookups_enabled: boolean }>("/settings");
+  const settings = useGet<{ lookups_enabled: boolean; monitor_hours: number }>("/settings");
   const [imported, setImported] = useState("");
   const [error, setError] = useState("");
 
@@ -92,6 +92,34 @@ export function Settings() {
           />
           Allow domain lookups (only the domain name or IP address is sent out)
         </label>
+        {settings.data && (
+          <form
+            className="filters"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const hours = Number(new FormData(event.currentTarget).get("hours"));
+              const json = {
+                lookups_enabled: settings.data!.lookups_enabled,
+                monitor_hours: hours,
+              };
+              void run(() => api("/settings", { method: "PUT", json }), settings.reload);
+            }}
+          >
+            <span>Recheck monitored sites every</span>
+            <input
+              className="narrow"
+              name="hours"
+              type="number"
+              min={1}
+              max={720}
+              aria-label="Monitoring interval in hours"
+              defaultValue={settings.data.monitor_hours}
+              key={settings.data.monitor_hours}
+            />
+            <span>hours</span>
+            <button>Save</button>
+          </form>
+        )}
       </section>
 
       <section className="card">

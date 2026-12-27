@@ -65,3 +65,17 @@ with /similar, allow social profiles to be reviewed, and add start.ps1
 Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01UMUKuYPuFn1ryaGXRC4o49
 ```
+
+## Phase 6
+
+```
+feat: add website monitoring with change alerts and demo material
+
+Recheck watched sites on a configurable interval and record old and new values
+for each change. Keep the officer review when nothing new can be reviewed and
+require a new one when the page changes (FR-30). Add the acceptance test map
+and demo script.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UMUKuYPuFn1ryaGXRC4o49
+```

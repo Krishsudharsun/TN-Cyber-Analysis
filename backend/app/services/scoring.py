@@ -212,9 +212,10 @@ def latest(db: Session, website_id: int) -> RiskResult | None:
 
 
 def latest_sites(db: Session) -> list[Website]:
-    """The newest finished visit of each website."""
+    """The visit of each website that reviews and exports refer to."""
     newest: dict[int, Website] = {}
-    for site in db.scalars(select(Website).where(Website.state == "done").order_by(Website.id)):
+    for site in db.scalars(select(Website).where(
+            Website.state == "done", Website.keeps_review.isnot(True)).order_by(Website.id)):
         newest[site.indicator_id] = site
     return list(newest.values())
 

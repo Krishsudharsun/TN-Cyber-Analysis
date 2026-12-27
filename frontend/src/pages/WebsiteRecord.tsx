@@ -30,6 +30,7 @@ type Visit = {
   blocked: { host: string; detail: string }[];
   accessed_at: string;
   evidence: EvidenceFile[];
+  keeps_review: boolean;
 };
 type Intel = {
   registration: Record<string, unknown>;
@@ -41,6 +42,7 @@ type Intel = {
 };
 type Record_ = {
   lookups_enabled: boolean;
+  watched: boolean;
   visits: Visit[];
   intel: Intel | null;
   blacklist: {
@@ -229,7 +231,19 @@ export function WebsiteRecord({ id, social }: { id: string; social: boolean }) {
     setBusy(false);
   }
 
-  const visit = d.visits.find((v) => v.id === chosen) ?? d.visits[0];
+  // Unchanged monitoring rechecks do not replace the visit that was reviewed.
+  const current = d.visits.find((v) => !v.keeps_review) ?? d.visits[0];
+  const visit = d.visits.find((v) => v.id === chosen) ?? current;
+
+  async function toggleWatch() {
+    setError("");
+    try {
+      await api(`/indicators/${id}/watch`, { method: d!.watched ? "DELETE" : "POST" });
+      record.reload();
+    } catch (e) {
+      setError(message(e));
+    }
+  }
   const pending = d.visits.some((v) => v.state !== "done");
   const i = d.intel;
 
@@ -252,6 +266,9 @@ export function WebsiteRecord({ id, social }: { id: string; social: boolean }) {
           <button className="primary" disabled={busy || pending} onClick={() => void run("visit")}>
             {d.visits.length ? "Visit again" : "Visit website"}
           </button>
+          <button onClick={() => void toggleWatch()}>
+            {d.watched ? "Stop monitoring" : "Monitor this"}
+          </button>
           {d.visits.length > 1 && (
             <select
               aria-label="Visit history"
@@ -261,6 +278,7 @@ export function WebsiteRecord({ id, social }: { id: string; social: boolean }) {
               {d.visits.map((v) => (
                 <option key={v.id} value={v.id}>
                   {utc(v.accessed_at)}
+                  {v.keeps_review ? " (recheck, nothing new to review)" : ""}
                 </option>
               ))}
             </select>

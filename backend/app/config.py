@@ -15,6 +15,7 @@ AI_ENABLED = os.getenv("CP_AI_ENABLED", "1") == "1"
 AI_TIMEOUT = float(os.getenv("CP_AI_TIMEOUT", "120"))
 
 TOKEN_HOURS = 8
+SCHEDULER_ENABLED = os.getenv("CP_SCHEDULER", "1") == "1"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_UPLOAD_ROWS = 20_000
 
